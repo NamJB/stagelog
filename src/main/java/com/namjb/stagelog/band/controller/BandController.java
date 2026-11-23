@@ -1,10 +1,7 @@
 package com.namjb.stagelog.band.controller;
 
 
-import com.namjb.stagelog.band.dto.BandCreateRequest;
-import com.namjb.stagelog.band.dto.BandCreateResponse;
-import com.namjb.stagelog.band.dto.BandInviteResponse;
-import com.namjb.stagelog.band.dto.MyBandListItemResponse;
+import com.namjb.stagelog.band.dto.*;
 import com.namjb.stagelog.band.entity.BandInvite;
 import com.namjb.stagelog.band.service.BandService;
 import jakarta.validation.Valid;
@@ -56,6 +53,15 @@ public class BandController {
 
         return new BandInviteResponse(invite.getCode(),invite.getExpiresAt());
 
+    }
+
+    @GetMapping("/{bandId}")
+    public BandDetailResponse findBandDetail(
+            @PathVariable("bandId") long bandId,
+            Authentication authentication
+    ){
+        String loginId = authentication.getName();
+        return bandService.findBandDetail(bandId,loginId);
     }
 
 

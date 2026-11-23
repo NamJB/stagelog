@@ -1,9 +1,7 @@
 package com.namjb.stagelog.band.service;
 
 
-import com.namjb.stagelog.band.dto.BandCreateRequest;
-import com.namjb.stagelog.band.dto.BandCreateResponse;
-import com.namjb.stagelog.band.dto.MyBandListItemResponse;
+import com.namjb.stagelog.band.dto.*;
 import com.namjb.stagelog.band.entity.Band;
 import com.namjb.stagelog.band.entity.BandInvite;
 import com.namjb.stagelog.band.entity.BandMember;
@@ -92,5 +90,31 @@ public class BandService {
         invite.renew(code,expiresAt);
         return invite;
     }
+
+    //밴드 상세 조회
+    @Transactional(readOnly = true)
+    public BandDetailResponse findBandDetail(long bandId,String loginId) {
+
+        BandMember membership = bandMemberRepository
+                .findByBand_IdAndMember_LoginIdAndStatus(
+                        bandId,loginId,BandMember.BandMemberStatus.ACTIVE
+                )
+                .orElseThrow(()-> new AccessDeniedException("밴드 멤버만 조회할수있습니다"));
+
+        Band band = membership.getBand();
+        Long leaderId = band.getLeader().getId();
+
+        List<BandMemberSummaryResponse> members = bandMemberRepository
+                .findAllByBand_IdAndStatus(bandId, BandMember.BandMemberStatus.ACTIVE)
+                .stream()
+                .map(bandMember -> {
+                    Member member = bandMember.getMember();
+                    //밴드 리더의 id값이 같으면 리더
+                    boolean leader = leaderId.equals(member.getId());
+                    return new BandMemberSummaryResponse(member.getName(),leader);
+                }).toList();
+        return new BandDetailResponse(band.getId(),band.getName(),members);
+    }
+
 
 }

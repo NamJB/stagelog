@@ -46,6 +46,7 @@
                $("#loginLink").prop("hidden",true);
                $(".myBands").prop("hidden",false);
                $("#logoutButton").prop("hidden",false);
+               loadMyBands();
            }
        })
 
@@ -105,7 +106,7 @@
        const $message = $("#myBandMessage").text("");
 
        $.ajax({
-           url : "api/bands/my",
+           url : "/api/bands/my",
            method : "GET",
            headers : {Authorization : "Bearer " + accessToken},
 
@@ -115,7 +116,11 @@
                    return;
                }
                bands.forEach(function(band) {
-                   $("<li>").text(band.name).append($List);
+                   const $link = $("<a>")
+                       .attr("href","/band/detail.html?id="+band.id)
+                       .text(band.name);
+
+                   $("<li>").append($link).appendTo($List);
                });
            },
            error : function (xhr) {
