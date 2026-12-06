@@ -8,6 +8,7 @@ import com.namjb.stagelog.band.entity.BandMember;
 import com.namjb.stagelog.band.repository.BandInviteRepository;
 import com.namjb.stagelog.band.repository.BandMemberRepository;
 import com.namjb.stagelog.band.repository.BandRepository;
+import com.namjb.stagelog.common.exception.InvalidInputException;
 import com.namjb.stagelog.member.entity.Member;
 import com.namjb.stagelog.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
@@ -114,6 +115,39 @@ public class BandService {
                     return new BandMemberSummaryResponse(member.getName(),leader);
                 }).toList();
         return new BandDetailResponse(band.getId(),band.getName(),members);
+    }
+
+    //밴드가입
+    @Transactional
+    public void join(String loginId,String code){
+
+        //입력한 코드가 없으면 오류처리
+        BandInvite invite = bandInviteRepository.findByCode(code)
+                .orElseThrow(() -> new InvalidInputException("code","유효하지않은코드입니다"));
+
+        //만료시각 같거나 지났으면 막기
+        if(!invite.getExpiresAt().isAfter(Instant.now())) {
+            throw new InvalidInputException("code","만료된 초대 코드입니다");
+        }
+
+        Band band = invite.getBand();
+        var existingMemberShip = bandMemberRepository
+                .findByBand_IdAndMember_LoginId(band.getId(),loginId);
+
+        if(existingMemberShip.isPresent()) {
+            BandMember membership = existingMemberShip.get();
+            switch (membership.getStatus()) {
+                case ACTIVE -> throw new InvalidInputException("code","이미 가입한밴드입니다");
+                case KICKED -> throw new AccessDeniedException("이 밴드에 다시 가입할수 없습니다");
+                case LEFT -> membership.rejoin();
+            }
+            return;
+        }
+            Member member = memberRepository.findByLoginId(loginId)
+                    .orElseThrow(() -> new BadCredentialsException("회원정보를 찾을수 없습니다"));
+
+            bandMemberRepository.save(new BandMember(band,member));
+
     }
 
 

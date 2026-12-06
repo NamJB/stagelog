@@ -23,4 +23,7 @@ public interface BandMemberRepository extends JpaRepository<BandMember,Long> {
     List<BandMember> findAllByBand_IdAndStatus(
             Long bandId,
             BandMember.BandMemberStatus status);
+
+    //기존 소속 찾기
+    Optional<BandMember> findByBand_IdAndMember_LoginId(Long bandId,String loginId);
 }

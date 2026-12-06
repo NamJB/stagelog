@@ -66,4 +66,10 @@ public class BandMember {
         this.role = BandMemberRole.MEMBER;
     }
 
+    public void rejoin() {
+
+        this.status = BandMemberStatus.ACTIVE;
+        this.leftAt = null;
+    }
+
 }

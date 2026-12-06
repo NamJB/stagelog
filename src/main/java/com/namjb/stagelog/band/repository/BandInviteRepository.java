@@ -11,4 +11,7 @@ public interface BandInviteRepository extends JpaRepository<BandInvite,Long> {
     //기존 초대코드 찾기
     Optional<BandInvite> findByBand_Id(Long bandId);
 
+    //입력받은 코드와 일치는 초대정보
+    Optional<BandInvite> findByCode(String code);
+
 }

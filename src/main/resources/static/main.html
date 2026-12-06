@@ -21,6 +21,15 @@
   </section>
 
 
+  <section id="bandJoinSection" hidden>
+      <form id="bandJoinForm">
+          <label for="inviteCode">초대코드</label>
+          <input id="inviteCode" type="text" required>
+          <button type="submit">가입하기</button>
+      </form>
+      <p id="bandJoinMessage" role="status"></p>
+  </section>
+
 
   <section class = "myBands" hidden>
     <h2>my밴드</h2>
@@ -46,6 +55,7 @@
                $("#loginLink").prop("hidden",true);
                $(".myBands").prop("hidden",false);
                $("#logoutButton").prop("hidden",false);
+               $("#bandJoinSection").prop("hidden",false);
                loadMyBands();
            }
        })
@@ -85,6 +95,7 @@
 
                $("#bandCreateMessage").text(result.name + "밴드가 생성되었습니다");
                $("#bandName").val("");
+               loadMyBands();
            },
            error: function(xhr) {
 
@@ -130,6 +141,31 @@
            }
        })
    }
+
+   $("#bandJoinForm").on("submit",function(event){
+       event.preventDefault();
+
+       const code = $("#inviteCode").val().trim();
+       const $message = $("#bandJoinMessage");
+
+       $.ajax({
+          url : "/api/bands/join",
+          method : "POST",
+          headers:{Authorization : "Bearer " + accessToken},
+          contentType: "application/json",
+          data: JSON.stringify({code : code}),
+
+          success: function() {
+              $("#inviteCode").val("");
+              $message.text("밴드에 가입했습니다");
+              loadMyBands();
+          },
+          error : function(xhr){
+              const response = xhr.responseJSON;
+              $message.text(response?.error?.code ?? response?.message??"밴드에 가입하지 못했습니다");
+          }
+       });
+   })
 </script>
 
 </body>

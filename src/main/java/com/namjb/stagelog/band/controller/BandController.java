@@ -63,6 +63,15 @@ public class BandController {
         String loginId = authentication.getName();
         return bandService.findBandDetail(bandId,loginId);
     }
+    //밴드가입
+    @PostMapping("/join")
+    public ResponseEntity<Void> join(
+            @RequestBody @Valid BandJoinRequest request,
+            Authentication authentication
+    ){
+        bandService.join(authentication.getName(), request.getCode());
+        return ResponseEntity.noContent().build();
+    }
 
 
 }
