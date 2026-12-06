@@ -33,7 +33,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/member/login.html",
                                 "/main.html",
-                                "/member/signup.html")
+                                "/member/signup.html",
+                                "/band/*.html")
                         .permitAll()
 
                         .requestMatchers(HttpMethod.POST,
