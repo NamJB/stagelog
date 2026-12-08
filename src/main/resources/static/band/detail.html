@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<h1 id = "bandName"></h1>
+<button id = "inviteButton" type = "button" hidden>초대하기</button>
+<p id = "bandMessage" role = "status"></p>
+<ul id = "bandMembers"></ul>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+
+    const bandId = new URLSearchParams(window.location.search).get("id");
+    const accessToken = sessionStorage.getItem("accessToken");
+    const $message = $("#bandMessage");
+
+    if(!bandId || !/^[1-9]\d*$/.test(bandId)) {
+        $message.text("밴드주소를 확인해주세요");
+    }
+    else if (!accessToken) {
+        $message.text("로그인 후 밴드 정보를 볼수있습니다");
+    }
+    else {
+        $.ajax({
+            url: "/api/bands/"+bandId,
+            method : "GET",
+            headers : {Authorization: "Bearer " + accessToken},
+
+            success:function(band) {
+                $("#bandName").text(band.name);
+                $("#inviteButton").prop("hidden",false);
+
+                //
+                band.members.forEach(function (member){
+                    const label = member.leader ? member.name + "(리더)" : member.name;
+                    $("<li>").text(label).appendTo("#bandMembers");
+                });
+            },
+            error : function(xhr) {
+                $message.text(xhr.responseJSON?.message ?? "밴드정보를 불러오지 못했습니다");
+            }
+        });
+    }
+
+    $("#inviteButton").on("click",function(){
+        $.ajax({
+            url:"/api/bands/" +bandId + "/invite",
+            method: "POST",
+            headers: {Authorization: "Bearer " + accessToken},
+
+            success: function(invite) {
+                const expiresAt = new Date(invite.expiresAt).toLocaleString();
+                $message.text("초대코드: " + invite.code +" " +"만료시각" + expiresAt);
+            },
+            error: function(xhr) {
+                $message.text(xhr.responseJSON?.message ?? "초대코드를 가져오지못했습니다");
+            }
+
+        })
+    });
+
+
+
+</script>
+</body>
+</html>

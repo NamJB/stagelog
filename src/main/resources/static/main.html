@@ -6,12 +6,35 @@
 </head>
 <body>
   <h1>StageLog</h1>
-<button id = "logoutButton" type = "button">로그아웃 </button>
+<button id = "logoutButton" type = "button" hidden>로그아웃 </button>
 <a id = "signupLink" href = "/member/signup.html">회원가입</a>
 <a id = "loginLink" href = "/member/login.html">로그인</a>
 <p id = "welcomeMessage"></p>
-<section class = "myBands" hidden>
+
+  <section id = "bandCreateSection">
+      <form id = "bandCreateForm">
+          <label for ="bandName">밴드이름</label>
+          <input id = "bandName" type = "text" required maxlength="50">
+          <button type = "submit">밴드생성</button>
+      </form>
+      <p id = "bandCreateMessage"></p>
+  </section>
+
+
+  <section id="bandJoinSection" hidden>
+      <form id="bandJoinForm">
+          <label for="inviteCode">초대코드</label>
+          <input id="inviteCode" type="text" required>
+          <button type="submit">가입하기</button>
+      </form>
+      <p id="bandJoinMessage" role="status"></p>
+  </section>
+
+
+  <section class = "myBands" hidden>
     <h2>my밴드</h2>
+      <p id= "myBandMessage"></p>
+      <ul id = "myBandList"></ul>
 </section>
 
 
@@ -31,6 +54,9 @@
                $("#signupLink").prop("hidden",true);
                $("#loginLink").prop("hidden",true);
                $(".myBands").prop("hidden",false);
+               $("#logoutButton").prop("hidden",false);
+               $("#bandJoinSection").prop("hidden",false);
+               loadMyBands();
            }
        })
 
@@ -42,6 +68,104 @@
 
        window.location.reload();
    });
+
+   $("#bandCreateForm").on("submit",function(event){
+       event.preventDefault();
+
+       if(!accessToken) {
+           window.location.href = "/member/login.html";
+           return;
+       }
+
+       const name = $("#bandName").val().trim();
+       if(!name) {
+           $("#bandCreateMessage").text("밴드이름 입력");
+       }
+
+       const $button =$(this).find("button[type ='submit']");
+       $button.prop("disabled",true);
+
+       $.ajax({
+           url : "/api/bands",
+           method : "POST",
+           headers: {Authorization: "Bearer " + accessToken},
+           contentType : "application/json",
+           data : JSON.stringify({name : name}),
+           success:function(result) {
+
+               $("#bandCreateMessage").text(result.name + "밴드가 생성되었습니다");
+               $("#bandName").val("");
+               loadMyBands();
+           },
+           error: function(xhr) {
+
+               const message = xhr.responseJSON?.error?.name
+                   ?? xhr.responseJSON?.message
+                   ?? "밴드를 생성하지 못했습니다";
+               $("#bandCreateMessage").text(message);
+           },
+           complete: function () {
+               $button.prop("disabled", false);
+           }
+
+       });
+   })
+
+   function loadMyBands() {
+
+       const $List = $("#myBandList").empty();
+       const $message = $("#myBandMessage").text("");
+
+       $.ajax({
+           url : "/api/bands/my",
+           method : "GET",
+           headers : {Authorization : "Bearer " + accessToken},
+
+           success: function (bands) {
+               if(bands.length ===0) {
+                   $message.text("소속된 밴드가 없습니다");
+                   return;
+               }
+               bands.forEach(function(band) {
+                   const $link = $("<a>")
+                       .attr("href","/band/detail.html?id="+band.id)
+                       .text(band.name);
+
+                   $("<li>").append($link).appendTo($List);
+               });
+           },
+           error : function (xhr) {
+               const message = xhr.responseJSON?.message
+                   ?? "밴드 목록을 불러오지 못했습니다.";
+               $message.text(message);
+           }
+       })
+   }
+
+   $("#bandJoinForm").on("submit",function(event){
+       event.preventDefault();
+
+       const code = $("#inviteCode").val().trim();
+       const $message = $("#bandJoinMessage");
+
+       $.ajax({
+          url : "/api/bands/join",
+          method : "POST",
+          headers:{Authorization : "Bearer " + accessToken},
+          contentType: "application/json",
+          data: JSON.stringify({code : code}),
+
+          success: function() {
+              $("#inviteCode").val("");
+              $message.text("밴드에 가입했습니다");
+              loadMyBands();
+          },
+          error : function(xhr){
+              const response = xhr.responseJSON;
+              $message.text(response?.error?.code ?? response?.message??"밴드에 가입하지 못했습니다");
+          }
+       });
+   })
 </script>
 
 </body>
