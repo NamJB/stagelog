@@ -5,14 +5,33 @@
     <title>Title</title>
 </head>
 <body>
+
+
 <h1 id = "bandName"></h1>
 <button id = "inviteButton" type = "button" hidden>초대하기</button>
 <p id = "bandMessage" role = "status"></p>
 <ul id = "bandMembers"></ul>
 
+
 <form id = "songCreateForm" hidden>
     <label for = "songTitle">곡제목</label>
     <input id = "songTitle" type = "text" required>
+
+    <label for = "songArtist">아티스트</label>
+    <input id = "songArtist" type = "text">
+
+    <label for = "songVersion">곡 버전</label>
+    <input id = "songVersion" type = "text">
+
+    <label for = "songKey">Key</label>
+    <input id = "songKey" type = "text">
+
+    <label for = "songBpm">Bpm</label>
+    <input id = "songBpm" type = "number" min ="1" step = "1">
+
+    <label for = "songReferenceUrl">참고 링크</label>
+    <input id = "songReferenceUrl" type = "url" maxlength="2048">
+
     <button type = "submit" >곡등록</button>
 </form>
 <p id = "songCreateMessage" role = "status"></p>
@@ -81,11 +100,21 @@
     });
 
 
+    //곡 등록
     $("#songCreateForm").on("submit",function(event){
 
         event.preventDefault();
 
-        const title = $("#songTitle").val().trim();
+        const bpm = $("#songBpm").val();
+
+        const request = {
+            title: $("#songTitle").val().trim(),
+            artist: $("#songArtist").val().trim() || null,
+            versionName: $("#songVersion").val().trim() || null,
+            songKey: $("#songKey").val().trim() || null,
+            bpm: bpm === "" ? null : Number(bpm),
+            referenceUrl: $("#songReferenceUrl").val().trim() || null
+        };
         const $songMessage = $("#songCreateMessage");
 
         $.ajax({
@@ -93,10 +122,10 @@
             method : "POST",
             headers : {Authorization : "Bearer " + accessToken},
             contentType : "application/json",
-            data:JSON.stringify({title:title}),
+            data:JSON.stringify(request),
 
             success : function() {
-                $("#songTitle").val("");
+                $("#songCreateForm")[0].reset();
                 $songMessage.text("곡을 등록했습니다");
                 loadSongs();
             },
@@ -122,7 +151,21 @@
                 $message.text(songs.length === 0 ? "등록된 곡이 없습니다" : "");
 
                 songs.forEach(function(song){
-                   $("<li>").text(song.title).appendTo($List);
+
+                    const $details = $("<details>");
+                    const $summary = $("<summary>").text(song.title);
+                    const $content = $("<div>");
+
+                    $details.append($summary,$content);
+                    $("<li>").append($details).appendTo($List);
+
+                    $details.on("toggle",function(){
+                        if(this.open) {
+                            $List.find("details").not(this).prop("open", false);
+
+                            loadSongDetail(song.id,$content);
+                        }
+                    });
                 });
             },
             error : function(xhr) {
@@ -130,6 +173,54 @@
                 $message.text(xhr.responseJSON?.message??"곡목록을 불러오지 못했습니다");
             }
 
+        });
+    }
+
+    //곡 정보
+    function loadSongDetail(songId,$content) {
+
+        $content.text("곡정보를 불러오는중입니다");
+
+        $.ajax({
+            url : "/api/bands/" + bandId + "/songs/" + songId,
+            method : "GET",
+            headers : {Authorization : "Bearer " + accessToken},
+
+            success: function(song) {
+                $content.empty();
+
+                const fields = [
+                    ["아티스트", song.artist],
+                    ["버전", song.versionName],
+                    ["Key", song.songKey],
+                    ["BPM", song.bpm],
+                    ["등록자", song.createdByName]
+                ];
+
+                fields.forEach(function ([label, value]) {
+                    const displayValue = value == null || value === "" ? "—" : value;
+                    $("<p>").text(label + " " + displayValue).appendTo($content);
+                });
+
+                if (song.createdAt) {
+                    const createdAt = new Date(song.createdAt).toLocaleString();
+                    $("<p>").text("등록 시각 " + createdAt).appendTo($content);
+                }
+
+                if (/^https?:\/\//i.test(song.referenceUrl ?? "")) {
+                    $("<a>")
+                        .attr("href", song.referenceUrl)
+                        .attr("target", "_blank")
+                        .attr("rel", "noopener")
+                        .text("참고링크:"+song.referenceUrl)
+                        .appendTo($content);
+                }
+            },
+            error : function (xhr) {
+                $content.text(
+                    xhr.responseJSON?.message ?? "곡 상세 정보를 불러오지 못했습니다."
+                );
+            }
         });
     }
 
