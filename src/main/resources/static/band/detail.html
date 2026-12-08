@@ -10,6 +10,18 @@
 <p id = "bandMessage" role = "status"></p>
 <ul id = "bandMembers"></ul>
 
+<form id = "songCreateForm" hidden>
+    <label for = "songTitle">곡제목</label>
+    <input id = "songTitle" type = "text" required>
+    <button type = "submit" >곡등록</button>
+</form>
+<p id = "songCreateMessage" role = "status"></p>
+
+
+<h2>곡목록</h2>
+<p id = "songListMessage"></p>
+<ul id = "songList"></ul>
+
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script>
 
@@ -17,6 +29,7 @@
     const accessToken = sessionStorage.getItem("accessToken");
     const $message = $("#bandMessage");
 
+    //접속한 사람 권한 확인
     if(!bandId || !/^[1-9]\d*$/.test(bandId)) {
         $message.text("밴드주소를 확인해주세요");
     }
@@ -32,6 +45,8 @@
             success:function(band) {
                 $("#bandName").text(band.name);
                 $("#inviteButton").prop("hidden",false);
+                $("#songCreateForm").prop("hidden",false);
+                loadSongs();
 
                 //
                 band.members.forEach(function (member){
@@ -45,6 +60,9 @@
         });
     }
 
+
+
+    //초대코드 발급
     $("#inviteButton").on("click",function(){
         $.ajax({
             url:"/api/bands/" +bandId + "/invite",
@@ -59,9 +77,61 @@
                 $message.text(xhr.responseJSON?.message ?? "초대코드를 가져오지못했습니다");
             }
 
-        })
+        });
     });
 
+
+    $("#songCreateForm").on("submit",function(event){
+
+        event.preventDefault();
+
+        const title = $("#songTitle").val().trim();
+        const $songMessage = $("#songCreateMessage");
+
+        $.ajax({
+            url : "/api/bands/" + bandId + "/songs",
+            method : "POST",
+            headers : {Authorization : "Bearer " + accessToken},
+            contentType : "application/json",
+            data:JSON.stringify({title:title}),
+
+            success : function() {
+                $("#songTitle").val("");
+                $songMessage.text("곡을 등록했습니다");
+                loadSongs();
+            },
+            error :function (xhr) {
+                const response = xhr.responseJSON;
+                $songMessage.text(response?.error?.title ?? response?.message ?? "곡을 등록하지 못했습니다");
+            }
+        });
+    });
+
+    //밴드곡 리스트 불러오기
+    function loadSongs(){
+        const $List = $("#songList");
+        const $message = $("#songListMessage");
+
+        $.ajax({
+            url : "/api/bands/" + bandId + "/songs",
+            method : "GET",
+            headers : {Authorization : "Bearer " + accessToken},
+
+            success : function(songs) {
+                $List.empty();
+                $message.text(songs.length === 0 ? "등록된 곡이 없습니다" : "");
+
+                songs.forEach(function(song){
+                   $("<li>").text(song.title).appendTo($List);
+                });
+            },
+            error : function(xhr) {
+
+                $message.text(xhr.responseJSON?.message??"곡목록을 불러오지 못했습니다");
+            }
+
+        });
+    }
 
 
 </script>
